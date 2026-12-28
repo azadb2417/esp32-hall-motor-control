@@ -1,0 +1,89 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Motion Lab • ESP32 Hall control</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff3f5;color:#162e3c;font:14px system-ui,sans-serif}main{max-width:1170px;margin:auto;padding:22px}header,.row,footer,.controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{margin-bottom:22px}h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,33px);letter-spacing:-1.2px}h2{font-size:17px;letter-spacing:-.4px}small,.cap{font: bold 11px ui-monospace,monospace;letter-spacing:1.2px;text-transform:uppercase;color:#56717e}.cap{color:#007665;margin-bottom:6px}button{cursor:pointer;font:600 14px system-ui;padding:11px 15px;border:1px solid #cedbe0;border-radius:9px;background:white;color:inherit;transition:background .15s}button:hover{border-color:#008573;background:#e7f7f3}button:active{transform:translateY(1px)}button:focus-visible{outline:3px solid #e09137}button.primary,button[aria-pressed=true]{background:#006f62;color:white;border-color:#006f62}button:disabled{opacity:.48;cursor:default}.grid{display:grid;grid-template-columns:1.67fr 1fr;gap:16px}section{background:white;border-radius:17px;padding:20px;border:1px solid #dce5ea;min-width:0;box-shadow:0 4px 10px #1232  ;box-shadow:0 3px 8px #153c5206}.dark{background:#102733;color:white;display:flex;flex-direction:column;justify-content:space-between;border:none}.dark small{color:#acbfca}.badge{background:#203f4c;color:#79f3d2;padding:7px 12px;border-radius:30px;font:bold 12px monospace}.stage{width:100%;display:block;margin:auto;max-height:317px}.status{background:#1c3947;border-radius:11px;padding:14px 16px;border-left:4px solid #5de0bf;min-height:80px}.status b{color:#85f6d7;font-size:16px}.status p{color:#d8e7ec;font-size:13px;margin-top:5px;line-height:1.5}.fault .status{border-color:#ff846d}.fault .status b{color:#ffab94}.panel{display:flex;flex-direction:column;gap:15px}.controls{flex-wrap:nowrap;gap:7px}.controls button{flex:1;padding:12px 4px}#stop{background:#fff1eb;border-color:#ffd0be;color:#a43825}input{width:100%;accent-color:#00796b;margin:13px 0 0}output{font:bold 19px monospace;color:#00796b}hr{width:100%;border:none;border-top:1px solid #dfe8ec;margin:0}.muted,footer,details{font-size:13px;color:#526a78;line-height:1.55}.sensor{display:flex;align-items:center;justify-content:space-between;text-align:left}.sensor span{padding-left:9px}.sensor em{font: bold 11px monospace;padding-right:9px}.switch{font-size:12px;padding:7px 10px}.sub{font:12px monospace;color:#577380}.alert{color:#ae3823;border-color:#f3c1b6}.chart{width:100%;display:block;margin-top:9px}.log{height:158px;overflow:auto;margin-top:12px}.entry{display:flex;gap:12px;border-top:1px solid #e4ecef;padding:9px 0;font-size:13px}.entry time{font:12px monospace;color:#607783;padding-top:2px}footer{margin:15px 0}details{border-top:1px solid #d4dfe5;padding:13px 0}summary{cursor:pointer;font-weight:650}details p{margin-top:10px;max-width:840px}svg text{font-family:monospace}#guide{background:#f4f8fa;border-radius:8px;padding:10px;font-size:13px;line-height:1.45}#notice{font-size:13px;color:#94500d} [hidden]{display:none!important}
+@media(max-width:850px){.grid{grid-template-columns:1fr}main{max-width:700px;padding:12px}section{padding:15px}header{margin:7px 0 13px}.stage{min-height:180px}.panel{gap:12px}.controls button{font-size:13px}.dark{padding:13px}.status{min-height:88px}.cap{font-size:10px}}
+</style>
+<main><header><div><div class="cap">Motion Lab &nbsp; / &nbsp; ESP32 simulation</div><h1>Hall sensors &amp; BLDC control</h1></div><div class="row"><button id="reset">↺ Reset</button><button class="primary" id="play">▶ Run guided test</button></div></header>
+<div class="grid">
+<section class="dark" id="bench"><div class="row"><small>01 / Virtual test bench</small><div class="badge" id="badge">● READY</div></div>
+<svg viewBox="0 0 620 306" class="stage" role="img" aria-label="Illustrated motor and carriage with two Hall switches">
+<defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r=".8" fill="#38505b"/></pattern><linearGradient id="metal" x2=".7" y2="1"><stop stop-color="#e4f1f4"/><stop offset=".4" stop-color="#8da8b4"/><stop offset=".75" stop-color="#455f6c"/><stop offset="1" stop-color="#b0c7cd"/></linearGradient><linearGradient id="cu"><stop stop-color="#a0522d"/><stop offset=".48" stop-color="#ffc58d"/><stop offset="1" stop-color="#bb6032"/></linearGradient></defs>
+<rect width="620" height="306" fill="url(#dots)"/>
+<g transform="translate(135 112)"><circle r="98" fill="#081923" stroke="#40606f" stroke-width="2"/><circle r="89" stroke="url(#metal)" stroke-width="9" fill="#122933"/><g id="coils"></g><circle r="52" fill="#081b26" stroke="#617b86" stroke-width="3"/><g id="rotor"><circle r="45" fill="url(#metal)"/><g id="vents"></g><path d="M-7 -35L0 -48L7 -35Z" fill="#5affca"/></g><circle r="20" fill="#142c38" stroke="#9cb5c2" stroke-width="3"/><circle r="12" fill="url(#metal)"/></g>
+<g fill="#abc4ce" font-size="14"><text x="282" y="43">SHAFT SPEED</text><text x="282" y="131">ESC COMMAND</text><text x="465" y="131">HALL [B A]</text><text x="282" y="203" id="motion">Stationary</text></g>
+<g fill="white" font-size="25" font-weight="bold"><text id="rpm" x="282" y="94" font-size="49">0</text><text x="463" y="93" fill="#a6c3cc" font-size="20">rpm</text><text x="282" y="165" id="esc">0%</text><text x="465" y="165" id="bits" fill="#67e3c2">00</text></g>
+<rect x="44" y="246" width="532" height="10" rx="5" fill="url(#metal)"/><g id="cart"><rect x="-25" y="228" width="50" height="42" rx="7" fill="#50d9b7" stroke="#adffe9"/><path d="M-10 237H10V252H4V243H-4V252H-10Z" fill="#12443f"/><circle cy="261" r="3" fill="#196557"/></g>
+<g fill="#b9ced7" font-size="15"><rect id="lampA" x="18" y="231" width="24" height="40" rx="5"/><rect id="lampB" x="578" y="231" width="24" height="40" rx="5"/><text x="15" y="293">A / LEFT</text><text x="605" y="293" text-anchor="end">B / RIGHT</text><text x="310" y="293" text-anchor="middle" id="position"></text></g></svg>
+<div class="status" role="status"><b id="state"></b><p id="why"></p></div></section>
+<section class="panel"><h2>Drive controls</h2><div class="controls"><button id="rev">← Reverse</button><button id="stop">■ Stop</button><button id="fwd">Forward →</button></div>
+<label><div class="row"><b>Speed request</b><output id="pct"></output></div><input id="speed" type="range" min="10" max="100" step="5" value="65"></label><hr>
+<div class="row"><h2>Hall inputs</h2><button class="switch" id="mode">Manual override</button></div>
+<div class="controls"><button id="a" class="sensor"><span>A · 18</span><em></em></button><button id="b" class="sensor"><span>B · 19</span><em></em></button></div>
+<p class="muted" id="hint"></p>
+<div class="row"><button class="switch alert" id="inject">Test both HIGH</button><button class="switch" id="clear">Clear fault</button></div>
+<div id="guide"></div><p id="notice" hidden></p></section>
+<section><div class="row"><h2>Signal monitor</h2><span class="sub">Last 8 s · 20 Hz</span></div><svg class="chart" viewBox="0 0 600 153" role="img" aria-label="History of Hall A, Hall B, speed and command"><g stroke="#dfe7ec" id="gridlines"></g><g font-size="13" fill="#47606c"><text x="1" y="22">A</text><text x="1" y="52">B</text><text x="1" y="80">+</text><text x="1" y="105">0</text><text x="1" y="132">−</text><text x="24" y="150">−8 s</text><text x="554" y="150">now</text></g><g fill="none" stroke-width="2.5"><path id="ha" stroke="#087f72"/><path id="hb" stroke="#087f72"/><path id="target" stroke="#c76b1e" stroke-dasharray="5 3"/><path id="actual" stroke="#275fc3"/></g></svg><div class="row sub"><span style="color:#087f72">━ Hall inputs</span><span style="color:#c15d0b">┄ ESC command</span><span style="color:#275fc3">━ Shaft speed</span></div></section>
+<section><div class="row"><h2>Event log</h2><button id="csv" class="switch">Export CSV ↓</button></div><div class="log" id="log"></div></section></div>
+<footer><span>Software model only · No hardware connected</span><span>ESP32 / GPIO 18 + 19 · Bidirectional ESC</span></footer>
+<details><summary>Model assumptions and hardware checks</summary><p>This example uses two external active-high travel switches. On a classic ESP32, reading GPIO_IN_REG once and masking bits 18 and 19 gives one digital snapshot. Bit B is displayed first. The model samples both inputs in the same 10 ms step. Actual capture timing must match the sensor pulse rate. Rotor Hall feedback would require a different design.</p><p>Forward is clockwise in this illustration. ±100% represents ±1,800 rpm at steady state. The rotor animation is slowed for clarity. Travel and acceleration are illustrative. A neutral request does not instantly stop the shaft. Reversal requires at least 300 ms of neutral and zero simulated speed. Real equipment needs verified standstill feedback, appropriate stopping margins and hardware protection. The virtual end stops clamp travel independently of the switches.</p><p>Confirm load torque, speed, duty cycle and supply before selecting the motor. Check the ESC’s current rating, arming, neutral and reverse protocol. This model sends no pulses. Reset starts a fresh simulation. CSV contains the latest 120 seconds of samples.</p></details></main>
+<script>
+const $=id=>document.getElementById(id),txt=(id,v)=>$(id).textContent=v,press=(id,v)=>$(id).setAttribute('aria-pressed',!!v);
+for(let i=0;i<12;i++){
+$('coils').innerHTML+='<g transform="rotate('+30*i+')"><rect x="-12" y="-82" width="24" height="27" rx="5" fill="url(#cu)"/><path d="M-12 -76h24m-24 5h24m-24 5h24m-24 5h24" stroke="#70371b" opacity=".55"/></g>';
+if(i%2===0)$('vents').innerHTML+='<rect x="-6" y="-40" width="12" height="16" rx="5" fill="#172e3a" transform="rotate('+(30*i+30)+')"/>'}
+for(let x=26;x<=594;x+=71)$('gridlines').innerHTML+='<path d="M'+x+' 4v130"/>';
+for(let y of [26,56,71,101,131])$('gridlines').innerHTML+='<path d="M26 '+y+'H594"/>';
+let t,x,v,angle,req,cmd,last,off,manual,mask,fault,reason,rows,playing,stepNum,prev,tip;
+const dir=d=>d>0?'Forward':d<0?'Reverse':'Neutral', signed=n=>(n>0?'+':'')+n;
+function log(s){let e=document.createElement('div');e.className='entry';e.innerHTML='<time>'+(t/1000).toFixed(2)+'s</time>';e.append(s);$('log').prepend(e);if($('log').children.length>65)$('log').lastChild.remove()}
+function reset(){t=v=angle=req=cmd=last=off=mask=stepNum=0;x=50;manual=fault=playing=false;reason=prev=tip='';rows=[];$('speed').value=65;$('log').innerHTML='';log('Ready · automatic Hall inputs');update();record();draw()}
+function update(){
+if(!manual)mask=(x<=7?1:0)|(x>=93?2:0);
+if(mask===3)fault=true;
+let block=req===1&&(mask&2)||req===-1&&(mask&1),edge=req===1&&x>=100||req===-1&&x<=0;
+if(fault||block||edge){req=0;reason=fault?'Fault latched':block?'Limit '+(mask===1?'A':'B')+' reached':'Travel boundary'}
+if(cmd&&Math.sign(cmd)!==req){off=t;cmd=0}
+let wait=last&&last!==req&&t-off<300;
+if(req){if(!cmd&&(v||wait))reason='Waiting for standstill';
+else{last=req;cmd=req*Number($('speed').value);reason=dir(req)}}
+else if(!fault&&!reason.startsWith('Limit')&&reason!=='Travel boundary')reason=v?'Coasting':'Ready';
+if(reason.startsWith('Limit')&&!(mask&(reason.includes('A')?1:2)))reason=v?'Coasting':'Ready';
+let key=reason+mask+cmd;if(key!==prev){log(reason+' · '+mask.toString(2).padStart(2,'0')+' · '+signed(cmd)+'%');prev=key}
+}
+function run(d){req=d;reason='';log('Request · '+dir(d));update()}
+function record(){rows.push([t,mask&1,mask>>1,cmd,Math.round(v*18),x.toFixed(2),reason]);if(rows.length>2401)rows.shift()}
+function tick(){t+=10;
+if(playing){
+if(t===200)run(1);
+if(t===2000)run(-1);
+if(stepNum===0&&reason==='Limit A reached'){stepNum=1;tip='A is HIGH. The drive is neutral. Next, the carriage will move away from A.'}
+if(stepNum===1&&!v){stepNum=2;off=t}
+if(stepNum===2&&t-off>=800){stepNum=3;run(1);tip='Moving away is permitted. Watch B stop the carriage at the other end.'}
+if(stepNum===3&&reason==='Limit B reached'&&!v){playing=false;tip='Test complete. Both limits and the mid-motion reversal were exercised. Try both HIGH next.'}
+}
+update();v+=Math.max(-1,Math.min(1,cmd-v));x=Math.max(0,Math.min(100,x+v*.002));angle=(angle+v*.038)%360;update();if(t%50===0)record()}
+function draw(){
+let msg=fault?'Both inputs were HIGH. Restore valid inputs, then clear the fault. A fresh command is required.':reason==='Waiting for standstill'?dir(req)+' queued · neutral '+Math.min(300,t-off)+'/300 ms · '+(v?'shaft still turning':'shaft stopped'):reason.startsWith('Limit')?'Travel into the active limit is blocked. Select '+(mask===1?'Forward':'Reverse')+' to move away.':reason==='Travel boundary'?'The virtual rail has ended. Select the opposite direction.':cmd?'Try '+(cmd>0?'Reverse':'Forward')+' while moving to see the neutral interval.':v?'Command is neutral. The shaft is slowing down.':'Choose a direction or run the guided test to begin.';
+txt('state',reason);txt('why',msg);txt('badge',fault?'● FAULT':cmd?'● DRIVING':v||req?'● HOLD':'● NEUTRAL');$('bench').classList.toggle('fault',fault);
+txt('rpm',Math.abs(v)*18);txt('motion',v>0?'↻ Clockwise':v<0?'↺ Anticlockwise':'Stationary');txt('esc',signed(cmd)+'%');txt('bits',mask.toString(2).padStart(2,'0'));txt('position','Travel '+x.toFixed(1)+'%');
+$('cart').setAttribute('transform','translate('+(70+x*4.8)+' 0)');$('rotor').setAttribute('transform','rotate('+angle+')');
+for(let [id,k] of [['a',1],['b',2]]){press(id,mask&k);$(id).querySelector('em').textContent=mask&k?'HIGH':'LOW';$('lamp'+id.toUpperCase()).setAttribute('fill',mask&k?fault?'#ff846d':'#58edba':'#698592')}
+press('fwd',req===1);press('rev',req===-1);press('mode',manual);txt('mode',manual?'Return to auto':'Manual override');txt('pct',$('speed').value+'%');
+txt('hint',manual?'Manual · Tap A or B to toggle it. Position sensing is suspended.':'Auto · A and B follow the carriage. Tap either input to override it.');
+$('clear').disabled=!fault||mask===3;$('inject').disabled=fault;for(let id of ['rev','fwd'])$(id).disabled=fault;
+txt('play',playing?'End guided test':'▶ Run guided test');txt('guide',fault?(mask===3?'Tap “Return to auto” or switch one input LOW to enable Clear fault.':'Inputs valid. Press Clear fault to return to neutral.'):tip||(playing?'Guided test · Forward, reverse in motion, then visit both end stops.':'Try a fault · Set both inputs HIGH. The controller will latch neutral until you clear it.'));
+let data=rows.slice(-161);
+['ha','hb','target','actual'].forEach((id,j)=>{let d='';data.forEach((r,i)=>{let u=594-(data.length-1-i)*3.55,y=j<2?26+30*j-18*r[j+1]:101-(j===2?r[3]*.3:r[4]/60);d+=!i?'M'+u+' '+y:j<2?'H'+u+'V'+y:'L'+u+' '+y});$(id).setAttribute('d',d)})
+}
+function interact(fn){return ()=>{playing=false;tip='';fn();update();draw()}}
+for(let [id,d] of [['fwd',1],['rev',-1],['stop',0]])$(id).onclick=interact(()=>run(d));
+$('speed').oninput=interact(()=>{});$('reset').onclick=reset;
+$('mode').onclick=interact(()=>{manual=!manual;log(manual?'Manual inputs':'Automatic inputs')});
+for(let [id,k] of [['a',1],['b',2]])$(id).onclick=interact(()=>{manual=true;mask^=k});
+$('inject').onclick=interact(()=>{manual=true;mask=3});
+$('clear').onclick=interact(()=>{if(mask!==3){fault=false;reason='';log('Fault cleared')}});
+$('play').onclick=()=>{if(playing){playing=false;tip='';run(0)}else{reset();playing=true;log('Guided test started')}draw()};
+$('csv').onclick=()=>{let link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['time_ms,hall_A,hall_B,command_percent,rpm_signed,travel_percent,state\n'+rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));link.download='MotionLab.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)};
+reset();let before=performance.now(),acc=0,paint=0;
+function frame(now){acc+=Math.min(100,now-before);before=now;while(acc>=10){tick();acc-=10}if(now-paint>=32){draw();paint=now}requestAnimationFrame(frame)}requestAnimationFrame(frame);
+</script></html>
